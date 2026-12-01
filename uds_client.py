@@ -206,6 +206,9 @@ def find_bus_config(args: argparse.Namespace) -> dict:
             "bitrate": args.bitrate,
         }
 
+    # Discover socketcand interfaces from UDP multicast beacon messages
+    # received on port 42000. They repeat every 3.1 seconds; wait long
+    # enough to catch at least one of them.
     configs = can.interfaces.socketcand.detect_beacon(
         timeout_ms=args.beacon_timeout
     )
