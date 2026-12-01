@@ -336,7 +336,12 @@ def main() -> int:
                 if args.write_dids:
                     write_data_identifiers(client, args.write_dids)
                 read_dtcs(client)
-                dids = args.dids if args.dids is not None else DEFAULT_DIDS
+                # Only read the DIDs that were written, or the ones
+                # specified in the arguments, or the default DIDs.
+                if args.write_dids:
+                    dids = [did for did, _ in args.write_dids]
+                else:
+                    dids = args.dids if args.dids is not None else DEFAULT_DIDS
                 read_data_identifiers(client, dids)
         except (
             TimeoutException,
