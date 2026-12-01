@@ -8,6 +8,30 @@
       "type": "promptString",
       "description": "Value to write to DID D001",
       "default": ""
+    },
+    {
+      "id": "udsInterface",
+      "type": "promptString",
+      "description": "UDS CAN interface",
+      "default": "socketcand"
+    },
+    {
+      "id": "udsChannel",
+      "type": "promptString",
+      "description": "UDS CAN channel",
+      "default": "can0"
+    },
+    {
+      "id": "udsTxId",
+      "type": "promptString",
+      "description": "UDS transmit CAN ID",
+      "default": "0x18da03f3"
+    },
+    {
+      "id": "udsRxId",
+      "type": "promptString",
+      "description": "UDS receive CAN ID",
+      "default": "0x18daf303"
     }
   ],
   "tasks": [
