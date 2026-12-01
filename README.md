@@ -23,7 +23,9 @@ exported project objects and Structured Text in Git repositories.
 - VS Code for the included task configuration
 - CODESYS project objects exported beneath a `project` directory
 
-The Python scripts use only the standard library.
+Most Python scripts use only the standard library. The UDS client additionally
+requires the packages listed in `requirements.txt`; install them with
+`python -m pip install -r requirements.txt`.
 
 ## Project layout
 

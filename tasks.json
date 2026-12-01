@@ -78,6 +78,22 @@
       ]
     },
     {
+      "label": "run uds_client",
+      "type": "shell",
+      "command": "python .vscode/uds_client.py",
+      "problemMatcher": [
+        "$python"
+      ]
+    },
+    {
+      "label": "uds_client: write D001",
+      "type": "shell",
+      "command": "python .vscode/uds_client.py --interface socketcand --channel can0 --extended-id --tx-id 0x18da03f3 --rx-id 0x18daf303 --write-did 0xd001:${input:didValue} --session 3",
+      "problemMatcher": [
+        "$python"
+      ]
+    },
+    {
       "label": "remove .gitignore",
       "type": "shell",
       "command": "if (Test-Path -LiteralPath .gitignore) { Remove-Item -LiteralPath .gitignore }"
