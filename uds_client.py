@@ -334,6 +334,13 @@ def main() -> int:
 
         try:
             with Client(connection, config=config) as client:
+                # Open the diagnostic session if specified in the
+                # arguments. If a diagnostic session is specified, open
+                # it before performing any reads or writes. UDS defines
+                # several diagnostic sessions, each with different
+                # capabilities. The extended diagnostic session (session
+                # 3) allows for more advanced diagnostic operations,
+                # such as reading and writing extended data identifiers.
                 if args.session is not None:
                     open_diagnostic_session(client, args.session)
                 if args.write_dids:
