@@ -88,7 +88,7 @@
     {
       "label": "run uds_client",
       "type": "shell",
-      "command": "python .vscode/uds_client.py",
+      "command": "python .vscode/uds_client.py --interface socketcand --channel can0 --extended-id --tx-id 0x18da03f3 --rx-id 0x18daf303",
       "problemMatcher": [
         "$python"
       ]
