@@ -41,12 +41,12 @@ DEFAULT_RX_ID = 0x18DAFA03
 
 # Default Data Identifiers to read. 0xF190 is the standardised VIN identifier.
 DEFAULT_DIDS = [
-    0xF18A, # System supplier identifier
-    0xF18C, # ECU manufacturing data
-    0xF192, # ECU software number
-    0xF19E, # Vehicle manufacturer specific DID
-    0xF186, # Active diagnostic session
-    0xF190, # Vehicle identification number (VIN)
+    0xF18A,  # System supplier identifier
+    0xF18C,  # ECU manufacturing data
+    0xF192,  # ECU software number
+    0xF19E,  # Vehicle manufacturer specific DID
+    0xF186,  # Active diagnostic session
+    0xF190,  # Vehicle identification number (VIN)
 ]
 
 # Supported CAN back ends. ``socketcand`` is discovered via the beacon, whereas
@@ -209,13 +209,10 @@ def find_bus_config(args: argparse.Namespace) -> dict:
     # Discover socketcand interfaces from UDP multicast beacon messages
     # received on port 42000. They repeat every 3.1 seconds; wait long
     # enough to catch at least one of them.
-    configs = can.interfaces.socketcand.detect_beacon(
-        timeout_ms=args.beacon_timeout
-    )
+    configs = can.interfaces.socketcand.detect_beacon(timeout_ms=args.beacon_timeout)
     if not configs:
         raise RuntimeError(
-            "No socketcand beacon was detected within "
-            f"{args.beacon_timeout} ms."
+            "No socketcand beacon was detected within " f"{args.beacon_timeout} ms."
         )
 
     if args.channel is None:
@@ -265,7 +262,37 @@ def read_dtcs(client: Client) -> None:
 
     print(f"Confirmed DTCs ({len(dtcs)}):")
     for dtc in dtcs:
-        print(f"  {dtc.id:#08x}  status={dtc.status.get_byte_as_int():#04x}")
+        status = dtc.status.get_byte_as_int()
+        wir_set = bool(status & 0x80)  # Warning Indicator Requested
+        tnctoc_set = bool(status & 0x40)  # Test Not Completed This Operation Cycle
+        tfslc_set = bool(status & 0x20)  # Test Failed Since Last Clear
+        tncslc_set = bool(status & 0x10)  # Test Not Completed Since Last Clear
+        conf_set = bool(status & 0x08)  # Confirmed
+        pd_set = bool(status & 0x04)  # Pending
+        tftoc_set = bool(status & 0x02)  # Test Failed This Operation Cycle
+        tf_set = bool(status & 0x01)  # Test Failed
+        set_flags = []
+        if wir_set:
+            set_flags.append("WIR(bit 7)")
+        if tnctoc_set:
+            set_flags.append("TNCTOC(bit 6)")
+        if tfslc_set:
+            set_flags.append("TFSLC(bit 5)")
+        if tncslc_set:
+            set_flags.append("TNCSLC(bit 4)")
+        if conf_set:
+            set_flags.append("CONF(bit 3)")
+        if pd_set:
+            set_flags.append("PD(bit 2)")
+        if tftoc_set:
+            set_flags.append("TFTOC(bit 1)")
+        if tf_set:
+            set_flags.append("TF(bit 0)")
+
+        print(
+            f"  {dtc.id:#08x}  status={status:#04x}"
+            + ("  " + "  ".join(set_flags) if set_flags else "")
+        )
 
 
 def read_data_identifiers(client: Client, dids: list[int]) -> None:
