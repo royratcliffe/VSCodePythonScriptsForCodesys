@@ -112,7 +112,7 @@
     {
       "label": "run uds_client",
       "type": "shell",
-      "command": "python .vscode/uds_client.py --interface socketcand --channel can0 --extended-id --tx-id 0x18da03f3 --rx-id 0x18daf303",
+      "command": "python .vscode/uds_client.py --interface ${input:udsInterface} --channel ${input:udsChannel} --extended-id --tx-id ${input:udsTxId} --rx-id ${input:udsRxId}",
       "problemMatcher": [
         "$python"
       ]
@@ -120,7 +120,7 @@
     {
       "label": "uds_client: write D001",
       "type": "shell",
-      "command": "python .vscode/uds_client.py --interface socketcand --channel can0 --extended-id --tx-id 0x18da03f3 --rx-id 0x18daf303 --write-did 0xd001:${input:didValue} --session 3",
+      "command": "python .vscode/uds_client.py --interface ${input:udsInterface} --channel ${input:udsChannel} --extended-id --tx-id ${input:udsTxId} --rx-id ${input:udsRxId} --write-did 0xd001:${input:didValue} --session 3",
       "problemMatcher": [
         "$python"
       ]
