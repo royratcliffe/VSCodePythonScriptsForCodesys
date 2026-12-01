@@ -250,7 +250,7 @@ def open_diagnostic_session(client: Client, session: int) -> None:
     response = client.change_session(session)
     session_echo = response.service_data.session_echo
     name = DiagnosticSessionControl.Session.get_name(session_echo)
-    print(f"Opened diagnostic session {session_echo:#04X} ({name}).")
+    print(f"Opened diagnostic session {session_echo:#04x} ({name}).")
 
 
 def read_dtcs(client: Client) -> None:
@@ -265,7 +265,7 @@ def read_dtcs(client: Client) -> None:
 
     print(f"Confirmed DTCs ({len(dtcs)}):")
     for dtc in dtcs:
-        print(f"  {dtc.id:#08X}  status={dtc.status.get_byte_as_int():#04X}")
+        print(f"  {dtc.id:#08x}  status={dtc.status.get_byte_as_int():#04x}")
 
 
 def read_data_identifiers(client: Client, dids: list[int]) -> None:
@@ -274,16 +274,16 @@ def read_data_identifiers(client: Client, dids: list[int]) -> None:
         try:
             value = client.read_data_by_identifier_first(did)
         except NegativeResponseException as error:
-            print(f"DID {did:#06X}: negative response ({error.response.code_name}).")
+            print(f"DID {did:#06x}: negative response ({error.response.code_name}).")
             continue
 
         if value is None:
-            print(f"DID {did:#06X}: no data returned.")
+            print(f"DID {did:#06x}: no data returned.")
             continue
 
         payload = bytes(value)
         printable = payload.decode("ascii", errors="replace")
-        print(f"DID {did:#06X}: {payload.hex(' ')}  ('{printable}')")
+        print(f"DID {did:#06x}: {payload.hex(' ')}  ('{printable}')")
 
 
 def write_data_identifiers(client: Client, writes: list[tuple[int, bytes]]) -> None:
@@ -292,10 +292,10 @@ def write_data_identifiers(client: Client, writes: list[tuple[int, bytes]]) -> N
         try:
             client.write_data_by_identifier(did, payload)
         except NegativeResponseException as error:
-            print(f"DID {did:#06X}: negative response ({error.response.code_name}).")
+            print(f"DID {did:#06x}: negative response ({error.response.code_name}).")
             continue
 
-        print(f"DID {did:#06X}: wrote {payload.hex(' ')}.")
+        print(f"DID {did:#06x}: wrote {payload.hex(' ')}.")
 
 
 def main() -> int:
