@@ -51,6 +51,45 @@
       "problemMatcher": []
     },
     {
+      "label": "Git: Enable filesystem monitor",
+      "type": "process",
+      "command": "git",
+      "args": [
+        "config",
+        "--local",
+        "core.fsmonitor",
+        "true"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Git: Enable untracked cache",
+      "type": "process",
+      "command": "git",
+      "args": [
+        "config",
+        "--local",
+        "core.untrackedCache",
+        "true"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Git: Configure performance settings",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Git: Enable filesystem monitor",
+        "Git: Enable untracked cache"
+      ],
+      "problemMatcher": []
+    },
+    {
       "label": "watch_extract_st",
       "type": "shell",
       "command": "python .vscode/watch_extract_st.py",
