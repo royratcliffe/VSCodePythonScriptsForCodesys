@@ -83,6 +83,15 @@ def project_name(workspace):
     return name
 
 
+def install_library(path):
+    """Install a saved library in the CODESYS library repository."""
+    if not librarymanager.repositories:
+        raise RuntimeError("CODESYS has no library repositories.")
+    repository = librarymanager.repositories[0]
+    librarymanager.install_library(path, repository, True)
+    print("[INFO] Installed %s" % path)
+
+
 def main():
     workspace = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     directory = os.path.join(
@@ -130,6 +139,10 @@ def main():
         info.version = version
         info.default_namespace = "easyConfig"
         project.save()
+
+        if not os.path.isfile(output) or os.path.getsize(output) == 0:
+            raise IOError("CODESYS did not save a non-empty library: %s" % output)
+        install_library(output)
     finally:
         project.close()
 
