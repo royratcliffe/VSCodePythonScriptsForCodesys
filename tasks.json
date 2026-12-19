@@ -177,6 +177,47 @@
       "problemMatcher": [
         "$python"
       ]
+    },
+    {
+      "label": "unzip_latest_build",
+      "type": "shell",
+      "command": "python .vscode/unzip_latest_build.py -o .",
+      "problemMatcher": [
+        "$python"
+      ]
+    },
+    {
+      "label": "Create easyConfig library",
+      "type": "shell",
+      "command": "CODESYS.exe --profile=\"CODESYS V3.5 SP22 Patch 6\" --noUI --runscript=\"${workspaceFolder}\\.vscode\\create_easyconfig_library.py\"",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": {
+          "executable": "C:\\Windows\\System32\\cmd.exe",
+          "args": [
+            "/d",
+            "/c"
+          ]
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Flash ECU (BODAS RC27-18/40)",
+      "type": "shell",
+      "command": "bds_flashing_tool_script.bat",
+      "options": {
+        "cwd": "${workspaceFolder}\\tools\\BDS_Flashing_Tool_2.1.0",
+        "shell": {
+          "executable": "C:\\Windows\\System32\\cmd.exe",
+          "args": [
+            "/d",
+            "/c"
+          ]
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": []
     }
   ]
 }
