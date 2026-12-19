@@ -3,6 +3,7 @@
 from __future__ import print_function
 
 import os
+import json
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
@@ -67,6 +68,21 @@ def library_version(source):
     )
 
 
+def project_name(workspace):
+    """Read the easyConfig project name from project metadata."""
+    metadata = os.path.join(
+        workspace,
+        "easyConfig",
+        "easyConfig_ConfigData",
+        "PROJECT_METADATA.json",
+    )
+    with open(metadata, "r") as file:
+        name = json.load(file).get("name")
+    if not name:
+        raise ValueError("Missing project name in %s" % metadata)
+    return name
+
+
 def main():
     workspace = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     directory = os.path.join(
@@ -75,7 +91,11 @@ def main():
         "CodesysImports",
         "easyConfig",
     )
-    output = os.path.join(os.path.dirname(directory), "easyConfig.library")
+    library_name = "%s_easyConfig" % project_name(workspace)
+    output = os.path.join(
+        os.path.dirname(directory),
+        "%s.library" % library_name,
+    )
     sources = [os.path.join(directory, name) for name in XML_FILES]
 
     for source in sources:
@@ -102,8 +122,8 @@ def main():
                 )
 
         info = project.get_project_info()
-        info.company = "Pearson Engineering Ltd"
-        info.title = "easyConfig"
+        info.company = "BODAS"
+        info.title = library_name
         info.version = version
         info.default_namespace = "easyConfig"
         project.save()
