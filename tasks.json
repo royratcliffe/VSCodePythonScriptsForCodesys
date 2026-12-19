@@ -187,7 +187,7 @@
       ]
     },
     {
-      "label": "Create easyConfig library",
+      "label": "Create and install easyConfig library",
       "type": "shell",
       "command": "CODESYS.exe --profile=\"CODESYS V3.5 SP22 Patch 6\" --noUI --runscript=\"${workspaceFolder}\\.vscode\\create_easyconfig_library.py\"",
       "options": {
