@@ -203,7 +203,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Flash ECU (BODAS RC27-18/40)",
+      "label": "Flash ECU (BODAS RC/40)",
       "type": "shell",
       "command": "bds_flashing_tool_script.bat",
       "options": {
