@@ -101,8 +101,11 @@ def main():
     for source in sources:
         if not os.path.isfile(source):
             raise IOError("Missing PLCopen XML file: %s" % source)
-    # if os.path.exists(output):
-    #     raise IOError("Output already exists; move it before rerunning: %s" % output)
+    print("[INFO] All required PLCopen XML files are present.")
+    # Overwrite the output if it already exists.
+    if os.path.exists(output):
+        print("[INFO] Overwriting existing output: %s" % output)
+        os.remove(output)
     if projects.primary is not None:
         raise RuntimeError("Close the current CODESYS project before running this script.")
     version = library_version(os.path.join(directory, "bds_rts_ec.xml"))
