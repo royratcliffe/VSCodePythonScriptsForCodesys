@@ -2,6 +2,38 @@
   // See https://go.microsoft.com/fwlink/?LinkId=733558
   // for the documentation about the tasks.json format
   "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "didValue",
+      "type": "promptString",
+      "description": "Value to write to DID D001",
+      "default": ""
+    },
+    {
+      "id": "udsInterface",
+      "type": "promptString",
+      "description": "UDS CAN interface",
+      "default": "socketcand"
+    },
+    {
+      "id": "udsChannel",
+      "type": "promptString",
+      "description": "UDS CAN channel",
+      "default": "can0"
+    },
+    {
+      "id": "udsTxId",
+      "type": "promptString",
+      "description": "UDS transmit CAN ID",
+      "default": "0x18da03f3"
+    },
+    {
+      "id": "udsRxId",
+      "type": "promptString",
+      "description": "UDS receive CAN ID",
+      "default": "0x18daf303"
+    }
+  ],
   "tasks": [
     {
       "label": "prettify_json",
@@ -16,6 +48,45 @@
       "label": "install pre-commit hook",
       "type": "shell",
       "command": "git config core.hooksPath .vscode",
+      "problemMatcher": []
+    },
+    {
+      "label": "Git: Enable filesystem monitor",
+      "type": "process",
+      "command": "git",
+      "args": [
+        "config",
+        "--local",
+        "core.fsmonitor",
+        "true"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Git: Enable untracked cache",
+      "type": "process",
+      "command": "git",
+      "args": [
+        "config",
+        "--local",
+        "core.untrackedCache",
+        "true"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Git: Configure performance settings",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Git: Enable filesystem monitor",
+        "Git: Enable untracked cache"
+      ],
       "problemMatcher": []
     },
     {
@@ -78,6 +149,22 @@
       ]
     },
     {
+      "label": "run uds_client",
+      "type": "shell",
+      "command": "python .vscode/uds_client.py --interface ${input:udsInterface} --channel ${input:udsChannel} --extended-id --tx-id ${input:udsTxId} --rx-id ${input:udsRxId}",
+      "problemMatcher": [
+        "$python"
+      ]
+    },
+    {
+      "label": "uds_client: write D001",
+      "type": "shell",
+      "command": "python .vscode/uds_client.py --interface ${input:udsInterface} --channel ${input:udsChannel} --extended-id --tx-id ${input:udsTxId} --rx-id ${input:udsRxId} --write-did 0xd001:${input:didValue} --session 3",
+      "problemMatcher": [
+        "$python"
+      ]
+    },
+    {
       "label": "remove .gitignore",
       "type": "shell",
       "command": "if (Test-Path -LiteralPath .gitignore) { Remove-Item -LiteralPath .gitignore }"
@@ -90,6 +177,47 @@
       "problemMatcher": [
         "$python"
       ]
+    },
+    {
+      "label": "unzip_latest_build",
+      "type": "shell",
+      "command": "python .vscode/unzip_latest_build.py -o .",
+      "problemMatcher": [
+        "$python"
+      ]
+    },
+    {
+      "label": "Create and install easyConfig library",
+      "type": "shell",
+      "command": "CODESYS.exe --profile=\"CODESYS V3.5 SP22 Patch 6\" --noUI --runscript=\"${workspaceFolder}\\.vscode\\create_easyconfig_library.py\"",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": {
+          "executable": "C:\\Windows\\System32\\cmd.exe",
+          "args": [
+            "/d",
+            "/c"
+          ]
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Flash ECU (BODAS RC/40)",
+      "type": "shell",
+      "command": "bds_flashing_tool_script.bat",
+      "options": {
+        "cwd": "${workspaceFolder}\\tools\\BDS_Flashing_Tool_2.1.0",
+        "shell": {
+          "executable": "C:\\Windows\\System32\\cmd.exe",
+          "args": [
+            "/d",
+            "/c"
+          ]
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": []
     }
   ]
 }
