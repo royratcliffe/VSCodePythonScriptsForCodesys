@@ -177,6 +177,23 @@
       "group": "build"
     },
     {
+      "label": "plcopen2st",
+      "type": "process",
+      "command": "python",
+      "args": [
+        ".vscode\\plcopen2st.py",
+        "${workspaceFolderBasename}.xml",
+        "build\\st"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$python"
+      ],
+      "group": "build"
+    },
+    {
       "label": "run uds_client",
       "type": "shell",
       "command": "python .vscode/uds_client.py --interface ${input:udsInterface} --channel ${input:udsChannel} --extended-id --tx-id ${input:udsTxId} --rx-id ${input:udsRxId}",
