@@ -32,6 +32,18 @@
       "type": "promptString",
       "description": "UDS receive CAN ID",
       "default": "0x18daf303"
+    },
+    {
+      "id": "codesysProject",
+      "type": "promptString",
+      "description": "CODESYS project (blank uses ..\\<workspace name>.library)",
+      "default": ""
+    },
+    {
+      "id": "plcopenOutput",
+      "type": "promptString",
+      "description": "PLCopen XML output (blank uses <workspace name>.xml)",
+      "default": ""
     }
   ],
   "tasks": [
@@ -147,6 +159,22 @@
       "problemMatcher": [
         "$python"
       ]
+    },
+    {
+      "label": "export_plcopen",
+      "type": "process",
+      "command": "python",
+      "args": [
+        ".vscode\\export_plcopen.py",
+        "--project=${input:codesysProject}",
+        "--output=${input:plcopenOutput}",
+        "--verbose"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": "build"
     },
     {
       "label": "run uds_client",

@@ -152,6 +152,16 @@ The included `tasks.json` contains tasks for extraction, updates, formatting,
 version updates, release creation, test execution, and hook installation. The
 tasks expect the utility scripts to remain in `.vscode`.
 
+### Export PLCopen XML
+
+Run the `export_plcopen` build task to export a CODESYS project or library
+without opening the CODESYS UI. The task prompts for the input and output
+paths. Leave either prompt blank to use the workspace folder name: the input
+defaults to `<workspace name>.library` in the parent directory, and the output
+defaults to `<workspace name>.xml` in the workspace. The task uses the CODESYS
+V3.5 SP22 Patch 6 profile; set `CODESYS_EXE` if the CODESYS executable is not
+detected automatically.
+
 ### Dump CANopen SDO writes
 
 Pass one or more CODESYS CANopen `.object` files to print their `SDO List`
