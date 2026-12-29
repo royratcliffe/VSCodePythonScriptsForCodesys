@@ -164,8 +164,10 @@ detected automatically.
 
 ### Read and write UDS Data Identifiers
 
-The `uds_client: write D001` task accepts hexadecimal bytes with or without
-spaces, for example `01 02` or `0102`. The client reads the identifiers given
+The `run uds_client` and `uds_client: write D001` tasks pass CAN settings
+directly to Python without shell interpretation. The write task accepts
+hexadecimal bytes with or without spaces, for example `01 02` or `0102`.
+The client reads the identifiers given
 with `--did`. Without `--did`, it reads the write targets if any were supplied,
 or the default DID list otherwise. If the ECU rejects a write or the
 Diagnostic Trouble Code (DTC) request, the client reports the error and
@@ -185,5 +187,5 @@ python .vscode\dump_sdo_writes.py path\to\device.object
 Run the unit tests with:
 
 ```powershell
-python -m unittest discover -v -s .vscode -t .
+python -m unittest discover -v -s .vscode
 ```

@@ -101,8 +101,8 @@ class ExportTests(unittest.TestCase):
             project.touch()
             argv = [
                 "export_plcopen.py",
-                "--project=",
-                "--output=",
+                "--project", "",
+                "--output", "",
                 "--codesys-exe", sys.executable,
             ]
 

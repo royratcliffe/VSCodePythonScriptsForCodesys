@@ -6,7 +6,7 @@
     {
       "id": "didValue",
       "type": "promptString",
-      "description": "Value to write to DID D001",
+      "description": "Hexadecimal value to write to DID D001",
       "default": ""
     },
     {
@@ -166,8 +166,10 @@
       "command": "python",
       "args": [
         ".vscode\\export_plcopen.py",
-        "--project=${input:codesysProject}",
-        "--output=${input:plcopenOutput}",
+        "--project",
+        "${input:codesysProject}",
+        "--output",
+        "${input:plcopenOutput}",
         "--verbose"
       ],
       "options": {
@@ -195,8 +197,20 @@
     },
     {
       "label": "run uds_client",
-      "type": "shell",
-      "command": "python .vscode/uds_client.py --interface ${input:udsInterface} --channel ${input:udsChannel} --extended-id --tx-id ${input:udsTxId} --rx-id ${input:udsRxId}",
+      "type": "process",
+      "command": "python",
+      "args": [
+        ".vscode\\uds_client.py",
+        "--interface",
+        "${input:udsInterface}",
+        "--channel",
+        "${input:udsChannel}",
+        "--extended-id",
+        "--tx-id",
+        "${input:udsTxId}",
+        "--rx-id",
+        "${input:udsRxId}"
+      ],
       "problemMatcher": [
         "$python"
       ]
@@ -233,8 +247,16 @@
     {
       "label": "run tests",
       "group": "test",
-      "type": "shell",
-      "command": "python -m unittest discover -v -s .vscode -t .",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "unittest",
+        "discover",
+        "-v",
+        "-s",
+        ".vscode"
+      ],
       "problemMatcher": [
         "$python"
       ]
