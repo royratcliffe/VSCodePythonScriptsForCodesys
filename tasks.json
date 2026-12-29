@@ -203,8 +203,24 @@
     },
     {
       "label": "uds_client: write D001",
-      "type": "shell",
-      "command": "python .vscode/uds_client.py --interface ${input:udsInterface} --channel ${input:udsChannel} --extended-id --tx-id ${input:udsTxId} --rx-id ${input:udsRxId} --write-did 0xd001:${input:didValue} --session 3",
+      "type": "process",
+      "command": "python",
+      "args": [
+        ".vscode\\uds_client.py",
+        "--interface",
+        "${input:udsInterface}",
+        "--channel",
+        "${input:udsChannel}",
+        "--extended-id",
+        "--tx-id",
+        "${input:udsTxId}",
+        "--rx-id",
+        "${input:udsRxId}",
+        "--write-did",
+        "0xd001:${input:didValue}",
+        "--session",
+        "3"
+      ],
       "problemMatcher": [
         "$python"
       ]
