@@ -162,6 +162,15 @@ defaults to `<workspace name>.xml` in the workspace. The task uses the CODESYS
 V3.5 SP22 Patch 6 profile; set `CODESYS_EXE` if the CODESYS executable is not
 detected automatically.
 
+### Read and write UDS Data Identifiers
+
+The `uds_client: write D001` task accepts hexadecimal bytes with or without
+spaces, for example `01 02` or `0102`. The client reads the identifiers given
+with `--did`. Without `--did`, it reads the write targets if any were supplied,
+or the default DID list otherwise. If the ECU rejects a write or the
+Diagnostic Trouble Code (DTC) request, the client reports the error and
+exits with a non-zero status after attempting the remaining operations.
+
 ### Dump CANopen SDO writes
 
 Pass one or more CODESYS CANopen `.object` files to print their `SDO List`
