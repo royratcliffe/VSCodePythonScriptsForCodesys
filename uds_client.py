@@ -153,7 +153,8 @@ def parse_args() -> argparse.Namespace:
         type=lambda value: int(value, 0),
         help=(
             "Data Identifier to read (repeatable). "
-            "Defaults to the configured DID list."
+            "If omitted, reads the write targets or, if no writes were "
+            "requested, the default DID list."
         ),
     )
     parser.add_argument(
@@ -313,20 +314,23 @@ def read_data_identifiers(client: Client, dids: list[int]) -> None:
         print(f"DID {did:#06x}: {payload.hex(' ')}  ('{printable}')")
 
 
-def write_data_identifiers(client: Client, writes: list[tuple[int, bytes]]) -> None:
-    """Write the given payload to each requested Data Identifier."""
+def write_data_identifiers(client: Client, writes: list[tuple[int, bytes]]) -> bool:
+    """Attempt each write and return whether all were accepted."""
+    all_accepted = True
     for did, payload in writes:
         try:
             client.write_data_by_identifier(did, payload)
         except NegativeResponseException as error:
-            print(f"DID {did:#06x}: negative response ({error.response.code_name}).")
+            logger.error("Write to DID %#06x rejected: %s.", did, error.response.code_name)
+            all_accepted = False
             continue
 
         print(f"DID {did:#06x}: wrote {payload.hex(' ')}.")
+    return all_accepted
 
 
 def main() -> int:
-    """Entry point: open the bus, run the UDS reads, and tidy up."""
+    """Open the bus, run the UDS exchanges, and tidy up."""
     args = parse_args()
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
@@ -343,6 +347,7 @@ def main() -> int:
 
     address = build_isotp_address(args)
     isotp_params = {"blocking_send": True}
+    exit_code = 0
 
     with can.Bus(**bus_config) as bus:
         notifier = can.Notifier(bus, listeners=[])
@@ -370,15 +375,30 @@ def main() -> int:
                 # such as reading and writing extended data identifiers.
                 if args.session is not None:
                     open_diagnostic_session(client, args.session)
-                if args.write_dids:
-                    write_data_identifiers(client, args.write_dids)
-                read_dtcs(client)
-                # Only read the DIDs that were written, or the ones
-                # specified in the arguments, or the default DIDs.
-                if args.write_dids:
+
+                # Write the specified data identifiers if any were provided.
+                # The function returns a boolean indicating success. If any write
+                # fails, set the exit code to 1.
+                if args.write_dids and not write_data_identifiers(client, args.write_dids):
+                    exit_code = 1
+
+                # Read the Diagnostic Trouble Codes (DTCs) after attempting writes.
+                # If the read is rejected, log the error and set the exit code to 1.
+                try:
+                    read_dtcs(client)
+                except NegativeResponseException as error:
+                    logger.error("DTC read rejected: %s.", error.response.code_name)
+                    exit_code = 1
+
+                # Determine which data identifiers to read. If `--did` is specified,
+                # use those. Otherwise, if any writes were requested, read the write
+                # targets. If neither is provided, fall back to the default DID list.
+                if args.dids is not None:
+                    dids = args.dids
+                elif args.write_dids:
                     dids = [did for did, _ in args.write_dids]
                 else:
-                    dids = args.dids if args.dids is not None else DEFAULT_DIDS
+                    dids = DEFAULT_DIDS
                 read_data_identifiers(client, dids)
         except (
             TimeoutException,
@@ -392,7 +412,7 @@ def main() -> int:
         finally:
             notifier.stop()
 
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":
