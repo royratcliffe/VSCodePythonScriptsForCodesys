@@ -23,7 +23,9 @@ exported project objects and Structured Text in Git repositories.
 - VS Code for the included task configuration
 - CODESYS project objects exported beneath a `project` directory
 
-The Python scripts use only the standard library.
+Most Python scripts use only the standard library. The UDS client additionally
+requires the packages listed in `requirements.txt`; install them with
+`python -m pip install -r requirements.txt`.
 
 ## Project layout
 
@@ -149,6 +151,25 @@ the release tag must not already point to a different commit.
 The included `tasks.json` contains tasks for extraction, updates, formatting,
 version updates, release creation, test execution, and hook installation. The
 tasks expect the utility scripts to remain in `.vscode`.
+
+### Export PLCopen XML
+
+Run the `export_plcopen` build task to export a CODESYS project or library
+without opening the CODESYS UI. The task prompts for the input and output
+paths. Leave either prompt blank to use the workspace folder name: the input
+defaults to `<workspace name>.library` in the parent directory, and the output
+defaults to `<workspace name>.xml` in the workspace. The task uses the CODESYS
+V3.5 SP22 Patch 6 profile; set `CODESYS_EXE` if the CODESYS executable is not
+detected automatically.
+
+### Read and write UDS Data Identifiers
+
+The `uds_client: write D001` task accepts hexadecimal bytes with or without
+spaces, for example `01 02` or `0102`. The client reads the identifiers given
+with `--did`. Without `--did`, it reads the write targets if any were supplied,
+or the default DID list otherwise. If the ECU rejects a write or the
+Diagnostic Trouble Code (DTC) request, the client reports the error and
+exits with a non-zero status after attempting the remaining operations.
 
 ### Dump CANopen SDO writes
 
