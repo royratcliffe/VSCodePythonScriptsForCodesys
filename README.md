@@ -152,6 +152,13 @@ The included `tasks.json` contains tasks for extraction, updates, formatting,
 version updates, release creation, test execution, and hook installation. The
 tasks expect the utility scripts to remain in `.vscode`.
 
+### Run CannyIEC project tests
+
+**Test with CODESYS (simulation)** runs `tests\codesys\run.ps1` from the
+CannyIEC workspace. It requires PowerShell 7 and CODESYS V3.5 SP22 Patch 6.
+Set `CODESYS_EXE` and `CODESYS_INSTANCE_PATH` if the installation is not in the
+default location.
+
 ### Export PLCopen XML
 
 Run the `export_plcopen` build task to export a CODESYS project or library

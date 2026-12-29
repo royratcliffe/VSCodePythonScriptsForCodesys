@@ -262,6 +262,21 @@
       ]
     },
     {
+      "label": "Test with CODESYS (simulation)",
+      "group": "test",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "tests\\codesys\\run.ps1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "unzip_latest_build",
       "type": "shell",
       "command": "python .vscode/unzip_latest_build.py -o .",
