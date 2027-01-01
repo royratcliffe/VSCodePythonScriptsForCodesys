@@ -34,6 +34,12 @@
       "default": "0x18daf303"
     },
     {
+      "id": "xcpMeasurement",
+      "type": "promptString",
+      "description": "Exact A2L measurement name",
+      "default": "time_us_u64"
+    },
+    {
       "id": "codesysProject",
       "type": "promptString",
       "description": "CODESYS project (blank searches ..\\<workspace name>.library, then .project)",
@@ -194,6 +200,31 @@
         "$python"
       ],
       "group": "build"
+    },
+    {
+      "label": "XCP: Read measurement (wavesharehat can0)",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        ".vscode\\xcp_client.py",
+        "--interface",
+        "socketcand",
+        "--channel",
+        "can0",
+        "--can-config-context",
+        "WAVESHAREHAT",
+        "--",
+        "${input:xcpMeasurement}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CAN_CONFIG_WAVESHAREHAT": "{\"host\":\"wavesharehat\",\"port\":29536}"
+        }
+      },
+      "problemMatcher": [
+        "$python"
+      ]
     },
     {
       "label": "run uds_client",
