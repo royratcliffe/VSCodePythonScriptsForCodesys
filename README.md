@@ -202,6 +202,60 @@ or the default DID list otherwise. If the ECU rejects a write or the
 Diagnostic Trouble Code (DTC) request, the client reports the error and
 exits with a non-zero status after attempting the remaining operations.
 
+### Read XCP measurements
+
+Use a bench ECU and an A2L that matches its firmware. Pass one or more exact
+`MEASUREMENT` names. The client resolves every name before opening the CAN
+bus, then reads each scalar once in the requested order. Output is
+`name = value`. Values use the A2L datatype, byte order and bit mask, but
+aren't converted to engineering units. The client does not write calibration
+values or configure DAQ.
+
+#### VS Code task and command line
+
+The **XCP: Read measurement (wavesharehat can0)** task prompts for one
+measurement and connects to `can0` via `socketcand` at `wavesharehat:29536`.
+The daemon must already be running on that host with `can0` configured and up.
+The task uses the workspace's `.venv` directly. To set it up on Windows, run:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .vscode\requirements.txt
+```
+
+For a local PCAN adapter, run from the workspace root:
+
+```powershell
+.\.venv\Scripts\python.exe .vscode\xcp_client.py --interface pcan --channel PCAN_USBBUS1 CanIf_Prv_InitStatus_b time_us_u64
+```
+
+| Option | Purpose |
+| --- | --- |
+| `--a2l PATH` | Select an A2L explicitly. Otherwise, exactly one `<workspace name>_*_Application_merge.a2l` must exist in the workspace or its parent. |
+| `--interface`, `--channel` | Select the python-can back end and its channel. Both are required. |
+| `--bitrate` | Default: `1000000` bit/s. With `socketcand`, configure the physical CAN bitrate on the remote host; this option does not change it. |
+| `--master-id`, `--slave-id` | Request and response CAN IDs. Defaults: `2045` (`0x7FD`) and `2046` (`0x7FE`). Decimal and hexadecimal values are accepted. |
+| `--extended-id` | Use 29-bit CAN IDs instead of the default 11-bit IDs. |
+| `--timeout` | XCP response timeout in seconds. Default: `1`; this is not the socketcand connection timeout. |
+| `--can-config-context` | Select named python-can settings. The task uses `WAVESHAREHAT` and supplies the host and port via `CAN_CONFIG_WAVESHAREHAT`. |
+
+#### Reading and troubleshooting
+
+- **Measurement not found or ambiguous:** Check the exact, case-sensitive
+  `MEASUREMENT` name and the selected A2L. A name found in more than one
+  module cannot be resolved by this client.
+- **Missing `ECU_ADDRESS`:** The entry describes a measurement but gives no
+  address to read. Use an A2L that includes the address for the matching ECU
+  firmware. Arrays, virtual measurements and indirect addresses are not
+  supported.
+- **A2L parser error:** Check the indicated line and the preceding block.
+  An error at the next `/begin MEASUREMENT` can mean the previous block is
+  missing `/end MEASUREMENT`.
+- **XCP timeout:** Check the adapter or daemon, the CAN channel and bitrate,
+  and the request and response IDs. The ECU must use byte address granularity.
+  A value that does not fit in one XCP response requires the ECU to support
+  slave block mode.
+
 ### Dump CANopen SDO writes
 
 Pass one or more CODESYS CANopen `.object` files to print their `SDO List`
