@@ -97,6 +97,35 @@ class ExportTests(unittest.TestCase):
             workspace = Path(directory).resolve() / "Example workspace.v2"
             workspace.mkdir()
             project = workspace.parent / "Example workspace.v2.library"
+            project_file = workspace.parent / "Example workspace.v2.project"
+            output = workspace / "Example workspace.v2.xml"
+            project.touch()
+            project_file.touch()
+            argv = [
+                "export_plcopen.py",
+                "--project", "",
+                "--output", "",
+                "--codesys-exe", sys.executable,
+            ]
+
+            def export(command_line, **kwargs):
+                output.write_text("<project />", encoding="utf-8")
+                return subprocess.CompletedProcess(command_line, 0)
+
+            run.side_effect = export
+            with patch.object(Path, "cwd", return_value=workspace):
+                with patch.object(sys, "argv", argv), redirect_stdout(StringIO()):
+                    self.assertEqual(main(), 0)
+            self.assertEqual(command.call_args.kwargs["project"], project)
+            self.assertEqual(command.call_args.kwargs["output"], output)
+
+    @patch("export_plcopen.subprocess.run")
+    @patch("export_plcopen.build_command", wraps=build_command)
+    def test_blank_project_falls_back_to_existing_project_file(self, command, run):
+        with TemporaryDirectory() as directory:
+            workspace = Path(directory).resolve() / "Example workspace.v2"
+            workspace.mkdir()
+            project = workspace.parent / "Example workspace.v2.project"
             output = workspace / "Example workspace.v2.xml"
             project.touch()
             argv = [
@@ -115,7 +144,6 @@ class ExportTests(unittest.TestCase):
                 with patch.object(sys, "argv", argv), redirect_stdout(StringIO()):
                     self.assertEqual(main(), 0)
             self.assertEqual(command.call_args.kwargs["project"], project)
-            self.assertEqual(command.call_args.kwargs["output"], output)
 
 
 class CodesysScriptTests(unittest.TestCase):
