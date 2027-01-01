@@ -165,9 +165,10 @@ Run the `export_plcopen` build task to export a CODESYS project or library
 without opening the CODESYS UI. The task prompts for the input and output
 paths. Leave either prompt blank to use the workspace folder name: the input
 defaults to `<workspace name>.library` in the parent directory, and the output
-defaults to `<workspace name>.xml` in the workspace. The task uses the CODESYS
-V3.5 SP22 Patch 6 profile; set `CODESYS_EXE` if the CODESYS executable is not
-detected automatically.
+defaults to `<workspace name>.xml` in the workspace. If that library does not
+exist, the task uses `<workspace name>.project` in the parent directory when
+present. The task uses the CODESYS V3.5 SP22 Patch 6 profile; set `CODESYS_EXE`
+if the CODESYS executable is not detected automatically.
 
 ### Read and write UDS Data Identifiers
 
