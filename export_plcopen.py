@@ -94,7 +94,17 @@ def main():
     args = parser.parse_args()
 
     workspace = Path.cwd()
-    project = Path(args.project or workspace.parent / f"{workspace.name}.library")
+    # Determine the default project files based on the workspace name.
+    # Look for a default in the workspace parent directory. Project
+    # files are checked in order, and the first existing file is used.
+    default_projects = (
+        workspace.parent / f"{workspace.name}.library",
+        workspace.parent / f"{workspace.name}.project",
+    )
+    project = Path(args.project) if args.project else next(
+        (candidate for candidate in default_projects if candidate.is_file()),
+        default_projects[0],
+    )
     output = Path(args.output or workspace / f"{workspace.name}.xml")
     project = project.expanduser().resolve()
     output = output.expanduser().resolve()
