@@ -36,7 +36,7 @@
     {
       "id": "codesysProject",
       "type": "promptString",
-      "description": "CODESYS project (blank uses ..\\<workspace name>.library)",
+      "description": "CODESYS project (blank searches ..\\<workspace name>.library, then .project)",
       "default": ""
     },
     {
