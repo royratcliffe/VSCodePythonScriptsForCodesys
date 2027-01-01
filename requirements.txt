@@ -1,3 +1,6 @@
 python-can
 can-isotp
 udsoncan
+construct>=2.10.68,<3
+pyxcp>=0.31.0
+pya2ldb>=1.0.360
