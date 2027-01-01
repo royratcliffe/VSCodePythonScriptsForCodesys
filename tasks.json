@@ -185,7 +185,7 @@
       "args": [
         ".vscode\\plcopen2st.py",
         "${workspaceFolderBasename}.xml",
-        "build\\st"
+        "plcopen\\st"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
