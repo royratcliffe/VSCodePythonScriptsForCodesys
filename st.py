@@ -1,16 +1,19 @@
-import os
+import json
+import re
+from pathlib import Path
+from uuid import UUID
 
 STRING_PREFIX = "(string)"
 SECTION_PREFIX = "(* --- "
 SECTION_SUFFIX = " --- *)"
 
-# The order in which sections should appear in the output .st file.
-# Interface sections should appear before Implementation sections.
-# Everything else will appear after the listed sections.
 SECTION_ORDERING = ["Interface", "Implementation"]
 
 DEFAULT_ROOT = "project"
 DEFAULT_ST = "st"
+ACTION_TYPE_GUID = "(Guid)8ac092e5-3128-4e26-9e7e-11016c6684f2"
+TRANSITION_TYPE_GUID = "(Guid)a10c6218-cb94-436f-91c6-e1652575253d"
+OBJECT_FOLDER = re.compile(r"(.+)_([0-9a-f]{8})", re.IGNORECASE)
 
 
 def unwrap_string(value):
@@ -20,20 +23,84 @@ def unwrap_string(value):
     return value
 
 
-def object_name(data, fallback):
-    """Return the object's declared name (payload.meta.Graph.@Value.Name), or fallback."""
+def _metadata(data):
     try:
-        name = data["payload"]["meta"]["Graph"]["@Value"]["Name"]
+        graph = data["payload"]["meta"]["Graph"]["@Value"]
     except (KeyError, TypeError):
-        return fallback
-    name = unwrap_string(name)
-    # If the name is valid, prepend it with the fallback path.
-    return f"{fallback}-{name}" if isinstance(name, str) and name else fallback
+        return {}
+    return graph if isinstance(graph, dict) else {}
 
 
-def fallback_from_path(path):
-    """Return the fallback path derived from the given path."""
-    # Construct the object name using the fallback derived from the file path.
-    # The fallback derives from the file path by taking all parts except the last part,
-    # and joining them with forward slash or backslash depending on the OS.
-    return os.sep.join([part.rsplit("_", 1)[0] for part in path.parts[0:-1]])
+def _declared_name(metadata):
+    name = unwrap_string(metadata.get("Name"))
+    return name if isinstance(name, str) and name else None
+
+
+def _typed_name(data, guid, kind):
+    metadata = _metadata(data)
+    type_guid = metadata.get("TypeGuid")
+    if not isinstance(type_guid, str) or type_guid.casefold() != guid.casefold():
+        return None
+    name = _declared_name(metadata)
+    if name is None:
+        raise ValueError(f"{kind} object has no name")
+    return name
+
+
+def action_name(data):
+    return _typed_name(data, ACTION_TYPE_GUID, "action")
+
+
+def transition_name(data):
+    return _typed_name(data, TRANSITION_TYPE_GUID, "transition")
+
+
+def _code_parent(directory, guid):
+    """Read an owning code object, not a project or structured-view folder."""
+    if not isinstance(guid, str) or not guid.startswith("(Guid)"):
+        return None
+    try:
+        parent_id = UUID(guid.removeprefix("(Guid)"))
+    except ValueError as error:
+        raise ValueError(f"{directory}: invalid ParentGuid {guid!r}") from error
+    parent = directory / f"{parent_id.hex}.object"
+    try:
+        data = json.loads(parent.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        return None
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{parent}: {error}") from error
+    graph = data.get("payload", {}).get("object", {}).get("Graph", {}).get("@Value")
+    if isinstance(graph, dict) and ("Interface" in graph or "Implementation" in graph):
+        return data, parent
+    return None
+
+
+def _folder_name(part):
+    match = OBJECT_FOLDER.fullmatch(part)
+    return match[1] if match and match[1] not in (".", "..") else part
+
+
+def object_name(data, path, root):
+    """Return the relative source path stem, qualifying code members with dots."""
+    directory = path.parent
+    folder = OBJECT_FOLDER.fullmatch(directory.name) if directory != root else None
+    if folder and not path.stem.casefold().startswith(folder[2].casefold()):
+        folder = None
+    metadata = _metadata(data)
+    name = _declared_name(metadata) or (folder[1] if folder else path.stem)
+    if any(character in name for character in "\\/:") or name in (".", ".."):
+        raise ValueError(f"{path}: invalid object name {name!r}")
+
+    if folder:
+        directory = directory.parent
+        # Structured-view folders can differ from ParentGuid, so only qualify
+        # when the actual code owner is in the adjacent directory.
+        parent = _code_parent(directory, metadata.get("ParentGuid"))
+        if parent is not None:
+            parent_data, parent_path = parent
+            owner = object_name(parent_data, parent_path, root)
+            return owner.with_name(f"{owner.name}.{name}")
+
+    folders = map(_folder_name, directory.relative_to(root).parts)
+    return Path(*folders, name)

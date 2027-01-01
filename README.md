@@ -55,6 +55,24 @@ python .vscode\extract_st.py path\to\project --output-dir path\to\st
 ```
 
 Add `--stdout` to print extracted source without writing `.st` files.
+The project folder hierarchy is preserved without the GUID suffixes. A POU
+named `A` produces `folder\A.st`, its member `B` produces `folder\A.B.st`, and
+a property accessor can produce `folder\A.Property.Get.st`.
+Action and transition objects are written to separate files. Actions use the
+usual `Implementation` section header, and the update script reads the
+action body verbatim.
+
+For PLCopen XML exports, `plcopen2st.py` extracts POUs from both standard and
+CODESYS layouts, including programmes. It writes ST members (including actions,
+transitions, methods and properties) as `<POU>.<member>.st`. Property accessors
+use `<POU>.<property>.Get.st` and `<POU>.<property>.Set.st`. Action files contain
+only the ST body. Other exported member declarations are preserved where
+present. Non-ST member bodies are skipped with a warning, and output-name
+collisions involving POUs or their members are reported as errors:
+
+```powershell
+python .vscode\plcopen2st.py templateProject\HelloWorld.xml build\st
+```
 
 ### Update project objects
 
@@ -63,8 +81,10 @@ python .vscode\update_st.py --dry-run
 python .vscode\update_st.py
 ```
 
-The update script matches `.st` files to project objects and validates section
-labels before changing any object file.
+The update script matches the same qualified paths and validates section labels
+before writing changes. Older hyphenated filenames are not matched. To carry
+existing edits forward, extract into a fresh directory and copy the edits into
+the corresponding qualified files before running the update.
 
 ### Watch for changes
 

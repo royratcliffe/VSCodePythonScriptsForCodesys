@@ -8,7 +8,7 @@ text lives in nodes shaped like:
 
 This walks every .object file under a root directory, pulls out those text
 blobs (declaration, implementation, and similarly-shaped sections), and
-writes one .st file per object.
+writes one .st file per object, using dotted names for code members.
 """
 
 import argparse
@@ -18,34 +18,36 @@ from pathlib import Path
 
 from st import (
     SECTION_ORDERING,
+    SECTION_PREFIX,
+    SECTION_SUFFIX,
     DEFAULT_ROOT,
     DEFAULT_ST,
     unwrap_string,
+    action_name,
+    transition_name,
     object_name,
-    fallback_from_path,
 )
 
 
-def find_text_blobs(node, label, results):
+def find_text_blobs(node, label, results, include_empty=False):
     """Recursively collect (section_label, text) pairs from any TextDocument node."""
     if isinstance(node, dict):
         text_document = node.get("TextDocument")
         if isinstance(text_document, dict):
-            blob = unwrap_string(
-                text_document.get("@Value", {}).get("TextBlobForSerialisation", "")
-            )
-            if blob:
+            value = text_document.get("@Value", {})
+            blob = unwrap_string(value.get("TextBlobForSerialisation"))
+            if isinstance(blob, str) and (blob or include_empty):
                 results.append((label, blob))
         for key, value in node.items():
             if key == "TextDocument":
                 continue
             # "@Type"/"@Value" are wrapper keys, not field names; keep the enclosing label.
             find_text_blobs(
-                value, label if key in ("@Type", "@Value") else key, results
+                value, label if key in ("@Type", "@Value") else key, results, include_empty
             )
     elif isinstance(node, list):
         for item in node:
-            find_text_blobs(item, label, results)
+            find_text_blobs(item, label, results, include_empty)
 
 
 def extract(path, root):
@@ -57,10 +59,17 @@ def extract(path, root):
             print(f"extract_st: skipping {path} (not valid JSON)", file=sys.stderr)
             return None
     results = []
-    find_text_blobs(data.get("payload", {}).get("object", {}), "", results)
+    action = action_name(data)
+    transition = transition_name(data)
+    find_text_blobs(
+        data.get("payload", {}).get("object", {}),
+        "",
+        results,
+        action is not None or transition is not None,
+    )
     if not results:
         return None
-    return object_name(data, fallback_from_path(path.relative_to(root))), results
+    return object_name(data, path, root), results
 
 
 def write_st_file(output_dir, name, sections):
@@ -78,14 +87,14 @@ def write_st_file(output_dir, name, sections):
     ):
         print(f"Processing section: {label}")
         if label:
-            lines.append(f"(* --- {label} --- *)")
+            lines.append(f"{SECTION_PREFIX}{label}{SECTION_SUFFIX}")
         lines.append(text)
     dest = output_dir / f"{name}.st"
     # Avoid adding extra newlines, either in the middle or at the end of
     # the file. Ensure the parent directory exists before writing the
     # file.
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text("\n".join(lines), encoding="utf-8")
+    dest.write_text("\n".join(lines), encoding="utf-8", newline="")
     return dest
 
 
@@ -115,27 +124,32 @@ def main():
     if not args.stdout:
         output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Process all .object files under the root directory. Recursively
-    # search for .object files and extract their text content.
-    count = 0
+    sources = {}
     for path in sorted(root.rglob("*.object")):
-        extracted = extract(path, root)
+        try:
+            extracted = extract(path, root)
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"extract_st: {path}: {error}") from error
         if extracted is None:
             continue
         name, sections = extracted
-        count += 1
+        if name in sources:
+            raise SystemExit(f"extract_st: duplicate object name: {name}")
+        sources[name] = path, sections
+
+    for name, (path, sections) in sources.items():
         if args.stdout:
             print(f"===== {name} ({path}) =====")
             for label, text in sections:
                 if label:
-                    print(f"(* --- {label} --- *)")
+                    print(f"{SECTION_PREFIX}{label}{SECTION_SUFFIX}")
                 print(text)
             print()
         else:
             dest = write_st_file(output_dir, name, sections)
             print(f"extract_st: wrote {dest}")
 
-    print(f"extract_st: extracted {count} object(s)", file=sys.stderr)
+    print(f"extract_st: extracted {len(sources)} object(s)", file=sys.stderr)
 
 
 if __name__ == "__main__":

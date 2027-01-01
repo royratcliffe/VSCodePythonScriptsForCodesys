@@ -11,6 +11,7 @@ Each ``.st`` file may contain sections emitted by the extractor, for example:
 The section label identifies the corresponding TextDocument in the project
 object. A file with one unlabelled section is supported for objects with one
 TextDocument. The script validates all labels before writing any project file.
+Source files use the same qualified names as the extractor.
 """
 
 import argparse
@@ -25,8 +26,8 @@ from st import (
     SECTION_SUFFIX,
     DEFAULT_ROOT,
     DEFAULT_ST,
+    action_name,
     object_name,
-    fallback_from_path,
 )
 
 
@@ -48,13 +49,25 @@ def find_text_documents(node, label, results):
             find_text_documents(item, label, results)
 
 
+def read_section_body(path, label):
+    """Read a single section verbatim, omitting its optional header.
+
+    Only the first line can be the header; later header-like comments are
+    part of the source. Preserve blank lines and line endings so an unchanged
+    extract doesn't cause a project update.
+    """
+    header = f"{SECTION_PREFIX}{label}{SECTION_SUFFIX}"
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        first_line = file.readline()
+        return ("" if first_line.rstrip("\r\n") == header else first_line) + file.read()
+
+
 def parse_st_file(path):
     """Return section-label-to-text mappings parsed from one extracted ST file."""
     sections = []
     label = ""
     lines = []
     skip_separator = False
-
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         if line.startswith(SECTION_PREFIX) and line.endswith(SECTION_SUFFIX):
             if lines or sections:
@@ -90,13 +103,21 @@ def load_object(path, root):
     by_label = defaultdict(list)
     for label, value in documents:
         by_label[label].append(value)
-    return data, object_name(data, fallback_from_path(path.relative_to(root))), by_label
+    name = object_name(data, path, root) if documents else None
+    return data, name, by_label
 
 
 def update_object(path, source_path, root, dry_run=False):
     """Apply ST sections from ``source_path`` to its matching project object."""
     data, name, documents = load_object(path, root)
-    source_sections = parse_st_file(source_path)
+    # A single action implementation has no section boundaries to scan for.
+    if action_name(data) is not None and documents.keys() == {"Implementation"}:
+        source_sections = {"Implementation": read_section_body(source_path, "Implementation")}
+    else:
+        source_sections = {
+            label: text if text.endswith("\n") else text + "\n"
+            for label, text in parse_st_file(source_path).items()
+        }
 
     if "" in source_sections and len(documents) != 1:
         raise ValueError(f"{source_path}: unlabelled source is ambiguous for {path}")
@@ -117,10 +138,6 @@ def update_object(path, source_path, root, dry_run=False):
     changed = 0
     for label, text in source_sections.items():
         document = documents[label][0]
-        # Ensure the text ends with a newline before updating the
-        # document.
-        if not text.endswith("\n"):
-            text += "\n"
         new_value = STRING_PREFIX + text
         if document["TextBlobForSerialisation"] != new_value:
             document["TextBlobForSerialisation"] = new_value
@@ -152,10 +169,13 @@ def main():
     objects = {}
     for path in sorted(root.rglob("*.object")):
         try:
-            _, name, documents = load_object(path, root)
-        except (json.JSONDecodeError, OSError):
+            _, name, _ = load_object(path, root)
+        except json.JSONDecodeError as error:
+            print(f"update_st: skipping {path} ({error})", file=sys.stderr)
             continue
-        if documents:
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"update_st: {path}: {error}") from error
+        if name is not None:
             if name in objects:
                 raise SystemExit(f"update_st: duplicate object name: {name}")
             objects[name] = path
@@ -165,9 +185,7 @@ def main():
     # Match the source paths against the object names derived from the relative paths.
     # Remove the file extension from the relative path to get the object name.
     for source_path in sorted(input_dir.rglob("*.st")):
-        object_path = objects.get(
-            str(source_path.relative_to(input_dir).with_suffix(""))
-        )
+        object_path = objects.get(source_path.relative_to(input_dir).with_suffix(""))
         if object_path is None:
             print(
                 f"update_st: skipping {source_path} (no matching object)",
