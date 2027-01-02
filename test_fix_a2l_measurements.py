@@ -47,8 +47,8 @@ class RepairTests(unittest.TestCase):
         original = b'/begin MODULE m ""\n/begin MEASUREMENT m ""\n/end MODULE\n'
         self.assertEqual(repair(original), (original.replace(b'/end MODULE', b'/end MEASUREMENT\n/end MODULE'), 1))
 
-    def test_command_writes_new_file_without_overwriting_existing_output(self):
-        """The CLI preserves the input and refuses to replace an existing output."""
+    def test_command_overwrites_existing_output_but_preserves_input(self):
+        """The CLI writes a new output and replaces it on subsequent runs."""
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "input.a2l"
             destination = Path(directory) / "output.a2l"
@@ -58,9 +58,20 @@ class RepairTests(unittest.TestCase):
             self.assertEqual(subprocess.run(command, capture_output=True).returncode, 0)
             self.assertEqual(source.read_bytes(), original)
             self.assertEqual(destination.read_bytes(), original + b'/end MEASUREMENT\n')
-            # Reusing the output path must fail without changing its contents.
-            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            destination.write_bytes(b"old output")
+            self.assertEqual(subprocess.run(command, capture_output=True).returncode, 0)
             self.assertEqual(destination.read_bytes(), original + b'/end MEASUREMENT\n')
+            self.assertEqual(source.read_bytes(), original)
+
+    def test_command_rejects_input_as_output(self):
+        """Do not overwrite the source when the output refers to the same file."""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.a2l"
+            original = b'/begin MEASUREMENT m ""\n'
+            source.write_bytes(original)
+            command = [sys.executable, str(Path(__file__).with_name("fix_a2l_measurements.py")), str(source), str(source)]
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            self.assertEqual(source.read_bytes(), original)
 
     def test_rejects_other_unbalanced_blocks(self):
         """Do not silently repair mismatched blocks or unterminated lexical tokens."""
