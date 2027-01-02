@@ -3,8 +3,9 @@
 
 Usage: python .vscode\\fix_a2l_measurements.py input.a2l output.a2l
 
-The output must not already exist. The script only repairs missing measurement
-ends; it does not validate measurement fields or other A2L syntax.
+An existing output file is overwritten; the input and output must be different
+files. The script only repairs missing measurement ends; it does not validate
+measurement fields or other A2L syntax.
 """
 
 import argparse
@@ -87,11 +88,13 @@ def repair(data: bytes) -> tuple[bytes, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Original A2L file")
-    parser.add_argument("output", type=Path, help="New repaired A2L file")
+    parser.add_argument("output", type=Path, help="Repaired A2L file (overwritten if it exists)")
     args = parser.parse_args()
     try:
         repaired, count = repair(args.input.read_bytes())
-        with args.output.open("xb") as output:
+        if args.output.exists() and args.input.samefile(args.output):
+            raise ValueError("Input and output must be different files")
+        with args.output.open("wb") as output:
             output.write(repaired)
     except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
